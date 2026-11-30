@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -6,8 +6,8 @@ import { useParams } from 'next/navigation';
 import { useContentStore } from '@/lib/content-store';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { 
-  ArrowLeft, Calendar, User, Share2, Check, 
+import {
+  ArrowLeft, Calendar, User, Share2, Check,
   ArrowRight, Building2, ChevronLeft, ChevronRight, X
 } from 'lucide-react';
 
@@ -52,15 +52,16 @@ export default function ArticleDetailPage() {
   }
 
   // Parse paragraphs from body
-  const paragraphs = (article.body || article.excerpt || "")
+  const paragraphs = (article.body || article.excerpt || '')
     .split(/\n\s*\n/)
     .map(p => p.trim())
     .filter(Boolean);
 
   // Build gallery: cover first, then additional mediaGallery items (non-empty URLs only)
+  const validGallery = (article.mediaGallery || []).filter(m => m.url && m.url.trim());
   const galleryItems = [
     ...(article.imageUrl ? [{ url: article.imageUrl, mediaType: article.mediaType || 'image', caption: article.title }] : []),
-    ...(article.mediaGallery || []).filter(m => m.url && m.url.trim())
+    ...validGallery,
   ];
 
   const isVideo = (url: string, type?: string) =>
@@ -70,9 +71,57 @@ export default function ArticleDetailPage() {
   const prevLightbox = () => setLightboxIndex(i => (i !== null ? (i - 1 + galleryItems.length) % galleryItems.length : 0));
   const nextLightbox = () => setLightboxIndex(i => (i !== null ? (i + 1) % galleryItems.length : 0));
 
+  // Inline media renderer — renders a photo/video block at a given position
+  const renderInlineMedia = (mediaList: typeof validGallery) =>
+    mediaList.map((media) => {
+      const globalIdx = 1 + validGallery.indexOf(media); // cover is index 0
+      return (
+        <div
+          key={`inline-${globalIdx}`}
+          className="my-2 cursor-pointer group"
+          onClick={() => setLightboxIndex(globalIdx)}
+        >
+          <div className="relative w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900 group-hover:shadow-md transition-shadow">
+            {isVideo(media.url, media.mediaType) ? (
+              <video
+                src={media.url}
+                controls
+                preload="metadata"
+                className="w-full max-h-[480px] object-cover"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <img
+                src={media.url}
+                alt={media.caption || 'Article photo'}
+                loading="lazy"
+                decoding="async"
+                className="w-full max-h-[520px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+              />
+            )}
+            {/* Tap to enlarge hint */}
+            <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-0.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              Tap to enlarge
+            </div>
+          </div>
+          {media.caption && (
+            <p className="mt-2 text-center text-xs text-slate-500 italic font-body leading-snug">
+              {media.caption}
+            </p>
+          )}
+        </div>
+      );
+    });
+
+  // Separate gallery items by their intended paragraph position
+  const gallerybefore   = validGallery.filter(m => m.insertAfterParagraph === 0);
+  const galleryAfterP   = (pIdx: number) => validGallery.filter(m => m.insertAfterParagraph === pIdx + 1);
+  const galleryUnplaced = validGallery.filter(m => m.insertAfterParagraph === undefined || m.insertAfterParagraph === null);
+
   return (
     <article className="bg-slate-50/60 min-h-screen py-8 sm:py-12">
       <div className="container mx-auto px-4 max-w-4xl space-y-8">
+
         {/* Navigation & Breadcrumbs */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <Button
@@ -111,18 +160,19 @@ export default function ArticleDetailPage() {
 
         {/* Main Article Container */}
         <div className="bg-white border border-slate-200/90 rounded-3xl shadow-md overflow-hidden p-6 sm:p-10 lg:p-12 space-y-8">
+
           {/* Header Metadata */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="bg-[#3b66b0] text-white text-[11px] font-headline font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow-2xs">
-                {article.tag || "Advocacy"}
+                {article.tag || 'Advocacy'}
               </span>
-              <span className="text-xs text-slate-400 font-medium">â€¢</span>
+              <span className="text-xs text-slate-400 font-medium">&bull;</span>
               <div className="flex items-center gap-1.5 text-xs text-slate-500 font-body">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 <span>Published on {article.date}</span>
               </div>
-              <span className="text-xs text-slate-400 font-medium">â€¢</span>
+              <span className="text-xs text-slate-400 font-medium">&bull;</span>
               <div className="flex items-center gap-1.5 text-xs text-slate-500 font-body">
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 <span className="font-semibold text-slate-700">{article.author}</span>
@@ -134,7 +184,7 @@ export default function ArticleDetailPage() {
             </h1>
           </div>
 
-          {/* Cover Photo / Video (always shown first) */}
+          {/* Cover Photo / Video */}
           {article.imageUrl && (
             <div
               className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 border border-slate-100 shadow-md cursor-pointer group"
@@ -146,6 +196,7 @@ export default function ArticleDetailPage() {
                   controls
                   preload="metadata"
                   className="w-full h-full object-cover object-center"
+                  onClick={(e) => e.stopPropagation()}
                 />
               ) : (
                 <>
@@ -156,8 +207,8 @@ export default function ArticleDetailPage() {
                     className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
                   />
                   {galleryItems.length > 1 && (
-                    <div className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-sm text-white text-xs font-bold px-2.5 py-1 rounded-full border border-white/20">
-                      1 / {galleryItems.length} â€” click to view all
+                    <div className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/20 tracking-wide">
+                      {galleryItems.length} photos &mdash; tap to browse
                     </div>
                   )}
                 </>
@@ -174,59 +225,29 @@ export default function ArticleDetailPage() {
             </div>
           )}
 
-          {/* Full Article Body Paragraphs */}
-          <div className="prose prose-slate max-w-none space-y-5 text-slate-700 font-body text-base sm:text-lg leading-relaxed pt-2">
+          {/* Article Body with inline photos interspersed */}
+          <div className="space-y-5 text-slate-700 font-body text-base sm:text-lg leading-relaxed pt-2">
+            {/* Gallery items set to appear BEFORE the body (position 0) */}
+            {gallerybefore.length > 0 && renderInlineMedia(gallerybefore)}
+
             {paragraphs.map((p, pIdx) => (
-              <p key={pIdx} className="text-slate-700 leading-relaxed">
-                {p}
-              </p>
+              <React.Fragment key={pIdx}>
+                <p className="text-slate-700 leading-relaxed">{p}</p>
+                {/* Gallery items set to appear after THIS paragraph */}
+                {galleryAfterP(pIdx).length > 0 && renderInlineMedia(galleryAfterP(pIdx))}
+              </React.Fragment>
             ))}
+
+            {/* Unpositioned gallery items appear after all paragraphs */}
+            {galleryUnplaced.length > 0 && renderInlineMedia(galleryUnplaced)}
           </div>
 
-          {/* Additional Media Gallery (photos/videos added beyond the cover) */}
-          {(article.mediaGallery || []).filter(m => m.url?.trim()).length > 0 && (
-            <div className="pt-4 border-t border-slate-100 space-y-4">
-              <h2 className="text-base font-headline font-bold text-slate-800">Article Photos &amp; Media</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {(article.mediaGallery || []).filter(m => m.url?.trim()).map((media, mIdx) => {
-                  const galleryPos = 1 + mIdx; // position in full galleryItems array (cover is 0)
-                  return (
-                    <div
-                      key={mIdx}
-                      className="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-900 cursor-pointer group shadow-sm hover:shadow-md transition-shadow"
-                      onClick={() => setLightboxIndex(galleryPos)}
-                    >
-                      {isVideo(media.url, media.mediaType) ? (
-                        <video src={media.url} preload="none" className="w-full h-full object-cover" />
-                      ) : (
-                        <img
-                          src={media.url}
-                          alt={media.caption || `Gallery photo ${mIdx + 1}`}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      )}
-                      {/* Overlay on hover */}
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-200" />
-                      {media.caption && (
-                        <div className="absolute bottom-0 inset-x-0 p-2 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <p className="text-white text-[11px] font-semibold leading-snug line-clamp-2">{media.caption}</p>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Article Footer & Disclaimers */}
+          {/* Article Footer */}
           <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-500">
             <div>
               <span>Official Release by </span>
-              <strong className="text-slate-800 font-semibold">{article.author || "ASSERWA Secretariat"}</strong>
-              <span> â€¢ Forum of Sewage Emptiers in Rwanda</span>
+              <strong className="text-slate-800 font-semibold">{article.author || 'ASSERWA Secretariat'}</strong>
+              <span> &bull; Forum of Sewage Emptiers in Rwanda</span>
             </div>
             <div className="flex items-center gap-2">
               <Button asChild size="sm" variant="outline" className="border-slate-200 text-xs font-semibold text-slate-700">
@@ -267,7 +288,7 @@ export default function ArticleDetailPage() {
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#3b66b0] to-[#25457d] p-4 text-center">
                         <span className="font-headline font-bold text-white text-sm">
-                          {rel.tag || "ASSERWA"}
+                          {rel.tag || 'ASSERWA'}
                         </span>
                       </div>
                     )}
@@ -277,13 +298,9 @@ export default function ArticleDetailPage() {
                   </Link>
 
                   <CardContent className="p-4 flex-1 flex flex-col justify-between space-y-2">
-                    <span className="text-[10px] text-slate-400 font-medium block">
-                      {rel.date}
-                    </span>
+                    <span className="text-[10px] text-slate-400 font-medium block">{rel.date}</span>
                     <h3 className="text-sm font-headline font-bold text-slate-900 line-clamp-2 group-hover:text-[#3b66b0] transition-colors leading-snug">
-                      <Link href={`/news/${rel.id}`}>
-                        {rel.title}
-                      </Link>
+                      <Link href={`/news/${rel.id}`}>{rel.title}</Link>
                     </h3>
                     <Link
                       href={`/news/${rel.id}`}

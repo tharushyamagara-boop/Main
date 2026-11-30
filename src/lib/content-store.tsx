@@ -25,6 +25,8 @@ export type NewsMediaItem = {
   url: string;
   mediaType: 'image' | 'video';
   caption?: string;
+  /** 0 = before body text, 1 = after paragraph 1, 2 = after paragraph 2, etc. Undefined = after all paragraphs */
+  insertAfterParagraph?: number;
 };
 
 export type NewsItem = {

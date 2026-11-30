@@ -1959,6 +1959,26 @@ function AdminDashboardContent() {
                               />
                             </div>
 
+                            {/* Position in article body */}
+                            <div className="space-y-1">
+                              <Label className="text-[11px] font-bold">Insert after paragraph # <span className="font-normal text-slate-400">(0 = before body text)</span></Label>
+                              <Input
+                                type="number"
+                                min={0}
+                                value={media.insertAfterParagraph ?? ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? undefined : parseInt(e.target.value, 10);
+                                  setNews(prev => prev.map((n, i) => i === idx ? {
+                                    ...n,
+                                    mediaGallery: (n.mediaGallery || []).map((m, mi) => mi === mIdx ? { ...m, insertAfterParagraph: val } : m)
+                                  } : n));
+                                }}
+                                placeholder="e.g. 1 (after 1st paragraph)"
+                                className="bg-white text-xs h-8"
+                              />
+                              <p className="text-[10px] text-slate-400">Leave blank to show at the end of the article.</p>
+                            </div>
+
                             {/* Preview */}
                             {media.url && (
                               <div className="rounded-lg overflow-hidden border border-slate-200 bg-black">
