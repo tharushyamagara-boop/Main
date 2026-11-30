@@ -21,6 +21,12 @@ export type GalleryItem = {
   videoUrl?: string;
 };
 
+export type NewsMediaItem = {
+  url: string;
+  mediaType: 'image' | 'video';
+  caption?: string;
+};
+
 export type NewsItem = {
   id: string;
   title: string;
@@ -32,6 +38,8 @@ export type NewsItem = {
   imageUrl: string;
   mediaType?: 'image' | 'video';
   videoUrl?: string;
+  /** Additional media gallery — photos/videos attached to the article body */
+  mediaGallery?: NewsMediaItem[];
 };
 
 export type NavMenuItem = {
@@ -371,7 +379,8 @@ const mergeNewsItems = (savedNews: any[]): NewsItem[] => {
       tag: item.tag || fallback?.tag || "Advocacy",
       imageUrl: cleanUnsplashUrl(item.imageUrl || fallback?.imageUrl || ""),
       mediaType: item.mediaType || fallback?.mediaType || 'image',
-      videoUrl: item.videoUrl || fallback?.videoUrl
+      videoUrl: item.videoUrl || fallback?.videoUrl,
+      mediaGallery: Array.isArray(item.mediaGallery) ? item.mediaGallery : (fallback?.mediaGallery ?? [])
     };
   });
 };

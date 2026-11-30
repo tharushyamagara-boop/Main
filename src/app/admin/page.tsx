@@ -1774,65 +1774,205 @@ function AdminDashboardContent() {
                       />
                     </div>
 
-                    {/* Media Type & Upload Section */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-200/80">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-bold">Media Format</Label>
-                        <Select
-                          value={item.mediaType || 'image'}
-                          onValueChange={(val: 'image' | 'video') => {
-                            setNews(prev => prev.map((n, i) => i === idx ? { ...n, mediaType: val } : n));
-                          }}
-                        >
-                          <SelectTrigger className="bg-white text-xs h-9">
-                            <SelectValue placeholder="Select Media Format" />
-                          </SelectTrigger>
-                          <SelectContent className="text-xs font-body">
-                            <SelectItem value="image">Photo / Image</SelectItem>
-                            <SelectItem value="video">Video</SelectItem>
-                          </SelectContent>
-                        </Select>
+                    {/* Cover Media: Type & Upload */}
+                    <div className="space-y-3 pt-2 border-t border-slate-200/80">
+                      <Label className="text-xs font-bold text-slate-800 block">Cover Photo / Video</Label>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold">Media Format</Label>
+                          <Select
+                            value={item.mediaType || 'image'}
+                            onValueChange={(val: 'image' | 'video') => {
+                              setNews(prev => prev.map((n, i) => i === idx ? { ...n, mediaType: val } : n));
+                            }}
+                          >
+                            <SelectTrigger className="bg-white text-xs h-9">
+                              <SelectValue placeholder="Select Media Format" />
+                            </SelectTrigger>
+                            <SelectContent className="text-xs font-body">
+                              <SelectItem value="image">Photo / Image</SelectItem>
+                              <SelectItem value="video">Video</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1.5 md:col-span-2">
+                          <Label className="text-xs font-bold">Upload Cover Photo or Video File</Label>
+                          <Input
+                            type="file"
+                            accept="image/*,video/*"
+                            onChange={(e) => {
+                              handleMediaFileUpload(e, (dataUrl, detectedType) => {
+                                setNews(prev => prev.map((n, i) => i === idx ? { ...n, imageUrl: dataUrl, mediaType: detectedType } : n));
+                              });
+                            }}
+                            className="bg-white text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#3b66b0] file:text-white hover:file:bg-[#2e5291] cursor-pointer h-9"
+                          />
+                        </div>
                       </div>
 
-                      <div className="space-y-1.5 md:col-span-2">
-                        <Label className="text-xs font-bold">Upload Photo or Video File</Label>
-                        <Input
-                          type="file"
-                          accept="image/*,video/*"
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold">Or Cover Media URL</Label>
+                        <Input 
+                          value={item.imageUrl} 
                           onChange={(e) => {
-                            handleMediaFileUpload(e, (dataUrl, detectedType) => {
-                              setNews(prev => prev.map((n, i) => i === idx ? { ...n, imageUrl: dataUrl, mediaType: detectedType } : n));
-                            });
+                            const val = e.target.value;
+                            setNews(prev => prev.map((n, i) => i === idx ? { ...n, imageUrl: val } : n));
                           }}
-                          className="bg-white text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#3b66b0] file:text-white hover:file:bg-[#2e5291] cursor-pointer h-9"
+                          placeholder="https://..."
+                          className="bg-white text-xs font-mono"
                         />
                       </div>
+
+                      {/* Cover Preview */}
+                      {item.imageUrl && (
+                        <div className="p-3 bg-slate-100 rounded-xl border border-slate-200">
+                          <Label className="text-[11px] font-bold text-slate-600 block mb-1.5">Cover Preview</Label>
+                          {item.mediaType === 'video' || item.imageUrl.startsWith('data:video') || item.imageUrl.match(/\.(mp4|webm|ogg)$/i) ? (
+                            <video src={item.imageUrl} controls className="max-h-40 rounded-lg border border-slate-300 bg-black" />
+                          ) : (
+                            <img src={item.imageUrl} alt="Article Preview" className="max-h-40 rounded-lg object-cover border border-slate-300" />
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-bold">Or Media URL</Label>
-                      <Input 
-                        value={item.imageUrl} 
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setNews(prev => prev.map((n, i) => i === idx ? { ...n, imageUrl: val } : n));
-                        }}
-                        placeholder="https://..."
-                        className="bg-white text-xs font-mono"
-                      />
-                    </div>
-
-                    {/* Preview Box */}
-                    {item.imageUrl && (
-                      <div className="mt-2 p-3 bg-slate-100 rounded-xl border border-slate-200">
-                        <Label className="text-[11px] font-bold text-slate-600 block mb-1.5">Article Media Preview</Label>
-                        {item.mediaType === 'video' || item.imageUrl.startsWith('data:video') || item.imageUrl.match(/\.(mp4|webm|ogg)$/i) ? (
-                          <video src={item.imageUrl} controls className="max-h-40 rounded-lg border border-slate-300 bg-black" />
-                        ) : (
-                          <img src={item.imageUrl} alt="Article Preview" className="max-h-40 rounded-lg object-cover border border-slate-300" />
-                        )}
+                    {/* Additional Photo/Video Gallery */}
+                    <div className="space-y-3 pt-2 border-t border-slate-200/80">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-bold text-slate-800">Article Gallery (Additional Photos & Videos)</Label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNews(prev => prev.map((n, i) => i === idx ? {
+                              ...n,
+                              mediaGallery: [...(n.mediaGallery || []), { url: '', mediaType: 'image', caption: '' }]
+                            } : n));
+                          }}
+                          className="flex items-center gap-1.5 text-xs font-bold text-[#3b66b0] hover:text-[#2b4c85] border border-[#3b66b0]/30 hover:border-[#3b66b0] bg-blue-50 hover:bg-blue-100 rounded-lg px-3 py-1.5 transition-all"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Photo / Video
+                        </button>
                       </div>
-                    )}
+
+                      {(!item.mediaGallery || item.mediaGallery.length === 0) && (
+                        <p className="text-xs text-slate-400 italic">No additional gallery media yet. Click &quot;Add Photo / Video&quot; to attach more images or videos to this article.</p>
+                      )}
+
+                      <div className="space-y-4">
+                        {(item.mediaGallery || []).map((media, mIdx) => (
+                          <div key={mIdx} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+                            {/* Gallery Item Header */}
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-700">
+                                {media.mediaType === 'video' ? '🎬' : '📷'} Gallery Item {mIdx + 1}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNews(prev => prev.map((n, i) => i === idx ? {
+                                    ...n,
+                                    mediaGallery: (n.mediaGallery || []).filter((_, mi) => mi !== mIdx)
+                                  } : n));
+                                }}
+                                className="text-xs font-bold text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 bg-red-50 hover:bg-red-100 rounded-lg px-2.5 py-1 transition-all flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                Remove
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                              {/* Media Type */}
+                              <div className="space-y-1">
+                                <Label className="text-[11px] font-bold">Type</Label>
+                                <Select
+                                  value={media.mediaType || 'image'}
+                                  onValueChange={(val: 'image' | 'video') => {
+                                    setNews(prev => prev.map((n, i) => i === idx ? {
+                                      ...n,
+                                      mediaGallery: (n.mediaGallery || []).map((m, mi) => mi === mIdx ? { ...m, mediaType: val } : m)
+                                    } : n));
+                                  }}
+                                >
+                                  <SelectTrigger className="bg-white text-xs h-8">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent className="text-xs">
+                                    <SelectItem value="image">Photo</SelectItem>
+                                    <SelectItem value="video">Video</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+
+                              {/* Upload File */}
+                              <div className="md:col-span-2 space-y-1">
+                                <Label className="text-[11px] font-bold">Upload File</Label>
+                                <Input
+                                  type="file"
+                                  accept="image/*,video/*"
+                                  onChange={(e) => {
+                                    handleMediaFileUpload(e, (dataUrl, detectedType) => {
+                                      setNews(prev => prev.map((n, i) => i === idx ? {
+                                        ...n,
+                                        mediaGallery: (n.mediaGallery || []).map((m, mi) => mi === mIdx ? { ...m, url: dataUrl, mediaType: detectedType } : m)
+                                      } : n));
+                                    });
+                                  }}
+                                  className="bg-white text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#3b66b0] file:text-white hover:file:bg-[#2e5291] cursor-pointer h-8"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Or URL */}
+                            <div className="space-y-1">
+                              <Label className="text-[11px] font-bold">Or paste URL</Label>
+                              <Input
+                                value={media.url}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setNews(prev => prev.map((n, i) => i === idx ? {
+                                    ...n,
+                                    mediaGallery: (n.mediaGallery || []).map((m, mi) => mi === mIdx ? { ...m, url: val } : m)
+                                  } : n));
+                                }}
+                                placeholder="https://... or leave empty after uploading"
+                                className="bg-white text-xs font-mono h-8"
+                              />
+                            </div>
+
+                            {/* Optional Caption */}
+                            <div className="space-y-1">
+                              <Label className="text-[11px] font-bold">Caption (optional)</Label>
+                              <Input
+                                value={media.caption || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setNews(prev => prev.map((n, i) => i === idx ? {
+                                    ...n,
+                                    mediaGallery: (n.mediaGallery || []).map((m, mi) => mi === mIdx ? { ...m, caption: val } : m)
+                                  } : n));
+                                }}
+                                placeholder="Short caption for this photo or video..."
+                                className="bg-white text-xs h-8"
+                              />
+                            </div>
+
+                            {/* Preview */}
+                            {media.url && (
+                              <div className="rounded-lg overflow-hidden border border-slate-200 bg-black">
+                                {media.mediaType === 'video' || media.url.startsWith('data:video') || media.url.match(/\.(mp4|webm|ogg)$/i) ? (
+                                  <video src={media.url} controls className="max-h-36 w-full object-cover" />
+                                ) : (
+                                  <img src={media.url} alt={media.caption || `Gallery ${mIdx + 1}`} className="max-h-36 w-full object-cover" />
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </CardContent>
