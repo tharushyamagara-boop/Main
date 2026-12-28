@@ -42,6 +42,8 @@ export type NewsItem = {
   videoUrl?: string;
   /** Additional media gallery — photos/videos attached to the article body */
   mediaGallery?: NewsMediaItem[];
+  /** Default paragraph index after which the photo grid is inserted (0 = before body, 1..N = after paragraph N, undefined = end of article) */
+  galleryInsertAfterParagraph?: number;
 };
 
 export type NavMenuItem = {

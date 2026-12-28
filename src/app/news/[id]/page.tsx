@@ -138,10 +138,18 @@ export default function ArticleDetailPage() {
     );
   };
 
-  // Separate gallery items by their intended paragraph position
-  const gallerybefore   = validGallery.filter(m => m.insertAfterParagraph === 0);
-  const galleryAfterP   = (pIdx: number) => validGallery.filter(m => m.insertAfterParagraph === pIdx + 1);
-  const galleryUnplaced = validGallery.filter(m => m.insertAfterParagraph === undefined || m.insertAfterParagraph === null);
+  // Separate gallery items by their intended paragraph position (falling back to article-level galleryInsertAfterParagraph)
+  const getEffectivePos = (m: (typeof validGallery)[number]) =>
+    m.insertAfterParagraph !== undefined && m.insertAfterParagraph !== null
+      ? m.insertAfterParagraph
+      : article.galleryInsertAfterParagraph;
+
+  const gallerybefore   = validGallery.filter(m => getEffectivePos(m) === 0);
+  const galleryAfterP   = (pIdx: number) => validGallery.filter(m => getEffectivePos(m) === pIdx + 1);
+  const galleryUnplaced = validGallery.filter(m => {
+    const pos = getEffectivePos(m);
+    return pos === undefined || pos === null || pos > paragraphs.length;
+  });
 
   return (
     <article className="bg-slate-50/60 min-h-screen py-8 sm:py-12">

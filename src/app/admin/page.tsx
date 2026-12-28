@@ -1907,7 +1907,7 @@ function AdminDashboardContent() {
                             if ((item.mediaGallery || []).length >= 4) return;
                             setNews(prev => prev.map((n, i) => i === idx ? {
                               ...n,
-                              mediaGallery: [...(n.mediaGallery || []), { url: '', mediaType: 'image', caption: '' }]
+                              mediaGallery: [...(n.mediaGallery || []), { url: '', mediaType: 'image', caption: '', insertAfterParagraph: n.galleryInsertAfterParagraph }]
                             } : n));
                           }}
                           className="flex items-center gap-1.5 text-xs font-bold text-[#3b66b0] hover:text-[#2b4c85] border border-[#3b66b0]/30 hover:border-[#3b66b0] bg-blue-50 hover:bg-blue-100 disabled:opacity-45 disabled:pointer-events-none rounded-lg px-3 py-1.5 transition-all shrink-0"
@@ -1920,6 +1920,51 @@ function AdminDashboardContent() {
                       {(!item.mediaGallery || item.mediaGallery.length === 0) && (
                         <p className="text-xs text-slate-400 italic">No additional gallery media yet. Click &quot;Add Photo / Video&quot; to attach more images or videos to this article.</p>
                       )}
+
+                      {(item.mediaGallery && item.mediaGallery.length > 0) && (() => {
+                        const bodyParagraphs = (item.body || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+                        const optionCount = Math.max(bodyParagraphs.length, 6);
+                        return (
+                          <div className="p-3.5 rounded-xl border border-blue-200/80 bg-blue-50/50 space-y-1.5">
+                            <Label className="text-xs font-bold text-[#3b66b0] block">
+                              Photo Grid Placement in Article Body
+                            </Label>
+                            <Select
+                              value={item.galleryInsertAfterParagraph !== undefined && item.galleryInsertAfterParagraph !== null ? String(item.galleryInsertAfterParagraph) : 'end'}
+                              onValueChange={(val) => {
+                                const parsed = val === 'end' ? undefined : parseInt(val, 10);
+                                setNews(prev => prev.map((n, i) => i === idx ? {
+                                  ...n,
+                                  galleryInsertAfterParagraph: parsed,
+                                  mediaGallery: (n.mediaGallery || []).map(m => ({ ...m, insertAfterParagraph: parsed }))
+                                } : n));
+                              }}
+                            >
+                              <SelectTrigger className="bg-white text-xs h-9">
+                                <SelectValue placeholder="Choose where the photo grid appears..." />
+                              </SelectTrigger>
+                              <SelectContent className="text-xs">
+                                <SelectItem value="end">End of article (after all paragraphs)</SelectItem>
+                                <SelectItem value="0">Before body text (after cover &amp; excerpt)</SelectItem>
+                                {Array.from({ length: optionCount }, (_, pIdx) => {
+                                  const pNum = pIdx + 1;
+                                  const preview = bodyParagraphs[pIdx]
+                                    ? ` — "${bodyParagraphs[pIdx].slice(0, 42)}${bodyParagraphs[pIdx].length > 42 ? '...' : ''}"`
+                                    : '';
+                                  return (
+                                    <SelectItem key={pNum} value={String(pNum)}>
+                                      After Paragraph {pNum}{preview}
+                                    </SelectItem>
+                                  );
+                                })}
+                              </SelectContent>
+                            </Select>
+                            <p className="text-[11px] text-slate-500">
+                              Designates where the photo grid appears in the article (e.g., after paragraph 2, 3, or 4). You can still override individual items below if needed.
+                            </p>
+                          </div>
+                        );
+                      })()}
 
                       <div className="space-y-4">
                         {(item.mediaGallery || []).map((media, mIdx) => (
