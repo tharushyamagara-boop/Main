@@ -6,11 +6,17 @@ import { Toaster } from '@/components/ui/toaster';
 import { ContentProvider } from '@/lib/content-store';
 import { AdminProvider } from '@/lib/admin-store';
 import { PlatformTracker } from '@/components/tracking/PlatformTracker';
-import { fetchServerCmsContent, getFirstContentImage } from '@/lib/server-cms';
+import { fetchServerCmsContent, getFirstContentImage, getRawArticleImage, isRawPhotoUrl } from '@/lib/server-cms';
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchServerCmsContent();
-  const shareImage = getFirstContentImage(cms);
+  const hasImage = Boolean(
+    getFirstContentImage(cms) ||
+      cms?.slideshows.some((s) => isRawPhotoUrl(s.imageUrl, s.mediaType)) ||
+      cms?.news.some((n) => getRawArticleImage(n)) ||
+      cms?.gallery.some((g) => isRawPhotoUrl(g.imageUrl, g.mediaType))
+  );
+  const shareImage = hasImage ? 'https://asserwa.com/api/og-image/__site__' : undefined;
   const title = 'ASSERWA | Forum of Sewage Emptiers in Rwanda';
   const description = 'Promoting hygiene, sanitation, and environmental protection in Rwanda.';
 
@@ -31,7 +37,19 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       siteName: 'ASSERWA',
       type: 'website',
-      ...(shareImage ? { images: [{ url: shareImage, alt: title }] } : {}),
+      ...(shareImage
+        ? {
+            images: [
+              {
+                url: shareImage,
+                secureUrl: shareImage,
+                width: 1200,
+                height: 630,
+                alt: title,
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
       card: shareImage ? 'summary_large_image' : 'summary',
@@ -50,9 +68,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" type="image/png" href="/logo.png" />
-        <link rel="apple-touch-icon" href="/logo.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Lato:wght@400;700&display=swap" rel="stylesheet" />

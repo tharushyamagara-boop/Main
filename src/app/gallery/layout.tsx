@@ -1,11 +1,17 @@
 import type { Metadata } from 'next';
-import { fetchServerCmsContent, isShareableImageUrl, getFirstContentImage } from '@/lib/server-cms';
+import { fetchServerCmsContent, isRawPhotoUrl, getFirstContentImage } from '@/lib/server-cms';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchServerCmsContent();
-  const firstGalleryImage =
-    cms?.gallery.find((g) => isShareableImageUrl(g.imageUrl, g.mediaType))?.imageUrl?.trim() ||
-    getFirstContentImage(cms);
+  const hasGalleryImage =
+    cms?.gallery.some((g) => isRawPhotoUrl(g.imageUrl, g.mediaType)) ||
+    Boolean(getFirstContentImage(cms));
+
+  const ogImageUrl = hasGalleryImage
+    ? 'https://asserwa.com/api/og-image/__site__'
+    : undefined;
 
   const title = 'Sanitation Impact Gallery | ASSERWA';
   const description =
@@ -17,15 +23,28 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
+      siteName: 'ASSERWA',
       type: 'website',
       url: 'https://asserwa.com/gallery',
-      ...(firstGalleryImage ? { images: [{ url: firstGalleryImage, alt: title }] } : {}),
+      ...(ogImageUrl
+        ? {
+            images: [
+              {
+                url: ogImageUrl,
+                secureUrl: ogImageUrl,
+                width: 1200,
+                height: 630,
+                alt: title,
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
-      card: firstGalleryImage ? 'summary_large_image' : 'summary',
+      card: ogImageUrl ? 'summary_large_image' : 'summary',
       title,
       description,
-      ...(firstGalleryImage ? { images: [firstGalleryImage] } : {}),
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }

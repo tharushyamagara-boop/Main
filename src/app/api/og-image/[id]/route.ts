@@ -6,10 +6,10 @@ import {
   isRawPhotoUrl,
 } from '@/lib/server-cms';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
@@ -53,13 +53,36 @@ export async function GET(
     });
   }
 
-  // Resolve relative URLs against production domain
+  const origin = new URL(req.url).origin || 'https://asserwa.com';
   const absoluteUrl = targetUrl.startsWith('/')
-    ? `https://asserwa.com${targetUrl}`
+    ? `${origin}${targetUrl}`
     : targetUrl;
 
+  // Resize/compress remote photos via Next.js Image Optimizer so mobile WhatsApp/iMessage never drops large files (>300KB)
+  const optimizedUrl = `${origin}/_next/image?url=${encodeURIComponent(absoluteUrl)}&w=828&q=75`;
   try {
-    const upstream = await fetch(absoluteUrl, { next: { revalidate: 3600 } });
+    const optRes = await fetch(optimizedUrl, {
+      headers: { Accept: 'image/jpeg,image/png;q=0.9,*/*;q=0.8' },
+      cache: 'no-store',
+    });
+    if (optRes.ok) {
+      const arrayBuf = await optRes.arrayBuffer();
+      const contentType = optRes.headers.get('content-type') || 'image/jpeg';
+      return new NextResponse(arrayBuf, {
+        status: 200,
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': String(arrayBuf.byteLength),
+          'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+        },
+      });
+    }
+  } catch {
+    // Fall through to raw upstream fetch
+  }
+
+  try {
+    const upstream = await fetch(absoluteUrl, { cache: 'no-store' });
     if (!upstream.ok) {
       return NextResponse.redirect(absoluteUrl, 302);
     }

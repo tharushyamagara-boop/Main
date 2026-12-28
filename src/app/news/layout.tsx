@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
-import { fetchServerCmsContent, getFirstArticleImage, getFirstContentImage } from '@/lib/server-cms';
+import { fetchServerCmsContent, getRawArticleImage, getFirstContentImage } from '@/lib/server-cms';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchServerCmsContent();
-  const firstNewsImage =
-    cms?.news.map((item) => getFirstArticleImage(item)).find(Boolean) ||
-    getFirstContentImage(cms);
+  const firstNews = cms?.news.find((item) => Boolean(getRawArticleImage(item)));
+  const ogImageUrl = firstNews
+    ? `https://asserwa.com/api/og-image/${encodeURIComponent(firstNews.id)}`
+    : getFirstContentImage(cms)
+      ? 'https://asserwa.com/api/og-image/__site__'
+      : undefined;
 
   const title = 'Advocacy & News | ASSERWA';
   const description =
@@ -17,15 +22,28 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
+      siteName: 'ASSERWA',
       type: 'website',
       url: 'https://asserwa.com/news',
-      ...(firstNewsImage ? { images: [{ url: firstNewsImage, alt: title }] } : {}),
+      ...(ogImageUrl
+        ? {
+            images: [
+              {
+                url: ogImageUrl,
+                secureUrl: ogImageUrl,
+                width: 1200,
+                height: 630,
+                alt: title,
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
-      card: firstNewsImage ? 'summary_large_image' : 'summary',
+      card: ogImageUrl ? 'summary_large_image' : 'summary',
       title,
       description,
-      ...(firstNewsImage ? { images: [firstNewsImage] } : {}),
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }
