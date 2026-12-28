@@ -2,6 +2,8 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Ensure Open Graph / Twitter metadata is always rendered inside <head> for all mobile & desktop crawlers
+  htmlLimitedBots: /.*/,
   typescript: {
     ignoreBuildErrors: true,
   },

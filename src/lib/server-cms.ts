@@ -44,7 +44,7 @@ export type ServerCmsData = {
 export async function fetchServerCmsContent(): Promise<ServerCmsData | null> {
   try {
     const res = await fetch(CMS_REST_URL, {
-      next: { revalidate: 60 },
+      cache: 'no-store',
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { fields?: Record<string, FirestoreValue> };

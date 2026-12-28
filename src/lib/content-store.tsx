@@ -333,6 +333,7 @@ type ContentStoreContextType = {
   gallery: typeof defaultGallery;
   contactInfo: typeof defaultContactInfo;
   navMenuItems: NavMenuItem[];
+  isFirestoreLoaded: boolean;
   
   setSlideshows: React.Dispatch<React.SetStateAction<typeof defaultSlideshows>>;
   setAboutUs: React.Dispatch<React.SetStateAction<typeof defaultAboutUs>>;
@@ -435,6 +436,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [gallery, setGallery] = useState(defaultGallery);
   const [contactInfo, setContactInfo] = useState(defaultContactInfo);
   const [navMenuItems, setNavMenuItems] = useState<NavMenuItem[]>(defaultNavMenuItems);
+  const [isFirestoreLoaded, setIsFirestoreLoaded] = useState(false);
 
   const toggleMenuVisibility = (id: string) => {
     setNavMenuItems(prev => prev.map(m => m.id === id ? { ...m, visible: !m.visible } : m));
@@ -514,6 +516,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       if (Array.isArray(data.navMenuItems)) {
         setNavMenuItems(mergeNavMenuItems(data.navMenuItems));
       }
+      setIsFirestoreLoaded(true);
 
       // Save remote Firestore snapshot to local cache
       try {
@@ -561,6 +564,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         gallery,
         contactInfo,
         navMenuItems,
+        isFirestoreLoaded,
         setSlideshows,
         setAboutUs,
         setObjectives,

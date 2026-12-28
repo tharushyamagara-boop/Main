@@ -20,16 +20,17 @@ export default function ArticleDetailClient({
 }) {
   const params = useParams();
   const articleId = params?.id as string;
-  const { news } = useContentStore();
+  const { news, isFirestoreLoaded } = useContentStore();
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const liveArticle =
     news.find((item) => item.id === articleId) ||
     news.find((item) => item.id === decodeURIComponent(articleId || ''));
-  const article = liveArticle || initialArticle;
+  // Only prefer live store once Firestore has hydrated, so defaultNews never overrides SSR initialArticle
+  const article = (isFirestoreLoaded ? liveArticle : undefined) || initialArticle || liveArticle;
   const liveRelated = news.filter((item) => item.id !== article?.id).slice(0, 3);
-  const relatedArticles = liveRelated.length > 0 ? liveRelated : initialRelated;
+  const relatedArticles = (isFirestoreLoaded && liveRelated.length > 0) ? liveRelated : (initialRelated.length > 0 ? initialRelated : liveRelated);
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
