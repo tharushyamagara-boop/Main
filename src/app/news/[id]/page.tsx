@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useContentStore } from '@/lib/content-store';
@@ -71,47 +71,72 @@ export default function ArticleDetailPage() {
   const prevLightbox = () => setLightboxIndex(i => (i !== null ? (i - 1 + galleryItems.length) % galleryItems.length : 0));
   const nextLightbox = () => setLightboxIndex(i => (i !== null ? (i + 1) % galleryItems.length : 0));
 
-  // Inline media renderer — renders a photo/video block at a given position
-  const renderInlineMedia = (mediaList: typeof validGallery) =>
-    mediaList.map((media) => {
-      const globalIdx = 1 + validGallery.indexOf(media); // cover is index 0
-      return (
-        <div
-          key={`inline-${globalIdx}`}
-          className="my-2 cursor-pointer group"
-          onClick={() => setLightboxIndex(globalIdx)}
-        >
-          <div className="relative w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900 group-hover:shadow-md transition-shadow">
-            {isVideo(media.url, media.mediaType) ? (
-              <video
-                src={media.url}
-                controls
-                preload="metadata"
-                className="w-full max-h-[480px] object-cover"
-                onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <img
-                src={media.url}
-                alt={media.caption || 'Article photo'}
-                loading="lazy"
-                decoding="async"
-                className="w-full max-h-[520px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
-              />
-            )}
-            {/* Tap to enlarge hint */}
-            <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-0.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-              Tap to enlarge
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') prevLightbox();
+      if (e.key === 'ArrowRight') nextLightbox();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, galleryItems.length]);
+
+  // Inline media renderer — displays single full-width for 1 item, 2-col grid for 2+ items (up to 4), and opens slider on click
+  const renderInlineMedia = (mediaList: typeof validGallery) => {
+    if (mediaList.length === 0) return null;
+    const isGrid = mediaList.length > 1;
+    const isMultiGrid = mediaList.length > 2;
+
+    return (
+      <div className={isGrid ? 'my-4 grid grid-cols-1 sm:grid-cols-2 gap-3' : 'my-2'}>
+        {mediaList.map((media) => {
+          const globalIdx = 1 + validGallery.indexOf(media); // cover is index 0
+          return (
+            <div
+              key={`inline-${globalIdx}`}
+              className="cursor-pointer group"
+              onClick={() => setLightboxIndex(globalIdx)}
+            >
+              <div
+                className={`relative w-full overflow-hidden border border-slate-200 shadow-sm bg-slate-900 group-hover:shadow-md transition-shadow rounded-2xl ${
+                  isMultiGrid ? 'aspect-[4/3]' : isGrid ? 'aspect-[16/10]' : ''
+                }`}
+              >
+                {isVideo(media.url, media.mediaType) ? (
+                  <video
+                    src={media.url}
+                    controls
+                    preload="metadata"
+                    className={`w-full object-cover ${isGrid ? 'h-full' : 'max-h-[480px]'}`}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                ) : (
+                  <img
+                    src={media.url}
+                    alt={media.caption || 'Article photo'}
+                    loading="lazy"
+                    decoding="async"
+                    className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+                      isGrid ? 'h-full' : 'max-h-[520px]'
+                    }`}
+                  />
+                )}
+                <div className="absolute bottom-2 right-2 bg-black/65 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  {galleryItems.length > 1 ? 'Open slider' : 'Tap to enlarge'}
+                </div>
+              </div>
+              {media.caption && (
+                <p className="mt-1.5 text-center text-xs text-slate-500 italic font-body leading-snug">
+                  {media.caption}
+                </p>
+              )}
             </div>
-          </div>
-          {media.caption && (
-            <p className="mt-2 text-center text-xs text-slate-500 italic font-body leading-snug">
-              {media.caption}
-            </p>
-          )}
-        </div>
-      );
-    });
+          );
+        })}
+      </div>
+    );
+  };
 
   // Separate gallery items by their intended paragraph position
   const gallerybefore   = validGallery.filter(m => m.insertAfterParagraph === 0);

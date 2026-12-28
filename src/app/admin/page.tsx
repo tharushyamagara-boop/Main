@@ -325,10 +325,34 @@ function AdminDashboardContent() {
       imageUrl: "",
       mediaType: 'image'
     };
-    setNews([...news, newItem]);
+    setNews([newItem, ...news]);
     toast({
       title: "Article Added",
-      description: "New news article added. You can now edit the title, excerpt, full body content, and media.",
+      description: "New news article added at the top. You can now edit the title, excerpt, full body content, and media.",
+    });
+  };
+
+  const handleMoveNewsItem = (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= news.length) return;
+    const updated = [...news];
+    const [moved] = updated.splice(index, 1);
+    updated.splice(targetIndex, 0, moved);
+    setNews(updated);
+  };
+
+  const handleSortNewsByMostRecent = () => {
+    const parseNewsTime = (item: NewsItem) => {
+      const parsed = Date.parse(item.date || '');
+      if (!Number.isNaN(parsed)) return parsed;
+      const idMatch = item.id?.match(/(\d{10,})/);
+      return idMatch ? parseInt(idMatch[1], 10) : 0;
+    };
+    const sorted = [...news].sort((a, b) => parseNewsTime(b) - parseNewsTime(a));
+    setNews(sorted);
+    toast({
+      title: "Sorted by Most Recent",
+      description: "Articles arranged from newest to oldest. Click Save News Changes to publish this order.",
     });
   };
 
@@ -1655,7 +1679,11 @@ function AdminDashboardContent() {
                   </CardTitle>
                   <CardDescription className="text-xs">Manage press releases, advocacy articles, photos, and video media.</CardDescription>
                 </div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Button onClick={handleSortNewsByMostRecent} variant="outline" className="border-slate-300 text-slate-700 hover:text-[#3b66b0] font-headline text-xs font-bold px-3.5 shrink-0 flex items-center gap-1.5">
+                    <CalendarClock className="w-3.5 h-3.5" />
+                    <span>Sort Most Recent First</span>
+                  </Button>
                   <Button onClick={handleAddNewsItem} className="bg-[#3b66b0] hover:bg-[#2e5291] text-white font-headline text-xs font-bold px-4 shrink-0 shadow-sm">
                     + Add New Article
                   </Button>
@@ -1680,14 +1708,38 @@ function AdminDashboardContent() {
                           View Article Page ↗
                         </a>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteNewsItem(item.id)}
-                        className="border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-bold h-8 px-3"
-                      >
-                        Delete Article
-                      </Button>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={idx === 0}
+                          onClick={() => handleMoveNewsItem(idx, 'up')}
+                          title="Move article up"
+                          className="border-slate-200 text-slate-600 hover:text-[#3b66b0] h-8 w-8 p-0"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={idx === news.length - 1}
+                          onClick={() => handleMoveNewsItem(idx, 'down')}
+                          title="Move article down"
+                          className="border-slate-200 text-slate-600 hover:text-[#3b66b0] h-8 w-8 p-0"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDeleteNewsItem(item.id)}
+                          className="border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-bold h-8 px-3"
+                        >
+                          Delete Article
+                        </Button>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1837,22 +1889,31 @@ function AdminDashboardContent() {
                       )}
                     </div>
 
-                    {/* Additional Photo/Video Gallery */}
+                    {/* Additional Photo/Video Gallery (up to 4 items) */}
                     <div className="space-y-3 pt-2 border-t border-slate-200/80">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-xs font-bold text-slate-800">Article Gallery (Additional Photos & Videos)</Label>
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <Label className="text-xs font-bold text-slate-800">
+                            Article Gallery ({(item.mediaGallery || []).length} / 4 Photos &amp; Videos)
+                          </Label>
+                          <p className="text-[11px] text-slate-400">
+                            Up to 4 additional photos/videos. When more than 2 are in the same section, they display in a grid and open as a slider on click.
+                          </p>
+                        </div>
                         <button
                           type="button"
+                          disabled={(item.mediaGallery || []).length >= 4}
                           onClick={() => {
+                            if ((item.mediaGallery || []).length >= 4) return;
                             setNews(prev => prev.map((n, i) => i === idx ? {
                               ...n,
                               mediaGallery: [...(n.mediaGallery || []), { url: '', mediaType: 'image', caption: '' }]
                             } : n));
                           }}
-                          className="flex items-center gap-1.5 text-xs font-bold text-[#3b66b0] hover:text-[#2b4c85] border border-[#3b66b0]/30 hover:border-[#3b66b0] bg-blue-50 hover:bg-blue-100 rounded-lg px-3 py-1.5 transition-all"
+                          className="flex items-center gap-1.5 text-xs font-bold text-[#3b66b0] hover:text-[#2b4c85] border border-[#3b66b0]/30 hover:border-[#3b66b0] bg-blue-50 hover:bg-blue-100 disabled:opacity-45 disabled:pointer-events-none rounded-lg px-3 py-1.5 transition-all shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          Add Photo / Video
+                          {(item.mediaGallery || []).length >= 4 ? 'Max 4 Reached' : 'Add Photo / Video'}
                         </button>
                       </div>
 
