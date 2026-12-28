@@ -252,8 +252,8 @@ export default function ArticleDetailPage() {
           {/* Lead Excerpt Callout */}
           {article.excerpt && (
             <div className="p-5 sm:p-6 bg-blue-50/60 border-l-4 border-[#3b66b0] rounded-r-2xl">
-              <p className="text-base sm:text-lg font-headline font-semibold text-slate-800 leading-relaxed italic">
-                &ldquo;{article.excerpt}&rdquo;
+              <p className="text-base sm:text-lg font-headline font-semibold text-slate-800 leading-relaxed">
+                {article.excerpt}
               </p>
             </div>
           )}
