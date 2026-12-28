@@ -61,6 +61,38 @@ export async function fetchServerCmsContent(): Promise<ServerCmsData | null> {
   }
 }
 
+export function isRawPhotoUrl(url?: string, mediaType?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (mediaType === 'video' || trimmed.startsWith('data:video') || /\.(mp4|webm|ogg)(\?|$)/i.test(trimmed)) return false;
+  if (/\/logo\.png$/i.test(trimmed) || trimmed === 'logo.png') return false;
+  return (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('/')
+  );
+}
+
+/**
+ * Returns the first photo URL (including data:image/ base64) inside an article:
+ * 1) Cover image if it is a photo
+ * 2) First photo in mediaGallery
+ */
+export function getRawArticleImage(article?: NewsItem | null): string | undefined {
+  if (!article) return undefined;
+  if (isRawPhotoUrl(article.imageUrl, article.mediaType)) {
+    return article.imageUrl.trim();
+  }
+  for (const item of article.mediaGallery || []) {
+    if (isRawPhotoUrl(item.url, item.mediaType)) {
+      return item.url.trim();
+    }
+  }
+  return undefined;
+}
+
 export function isShareableImageUrl(url?: string, mediaType?: string): boolean {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();

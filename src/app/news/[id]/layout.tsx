@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import {
   fetchServerCmsContent,
-  getFirstArticleImage,
+  getRawArticleImage,
   getFirstContentImage,
 } from '@/lib/server-cms';
 
@@ -25,8 +25,10 @@ export async function generateMetadata({
     article?.excerpt ||
     'Official advocacy update and news from ASSERWA — Forum of Sewage Emptiers in Rwanda.';
 
-  const image =
-    getFirstArticleImage(article) || getFirstContentImage(cms);
+  const hasImage = Boolean(getRawArticleImage(article) || getFirstContentImage(cms));
+  const ogImageUrl = hasImage
+    ? `https://asserwa.com/api/og-image/${encodeURIComponent(id)}`
+    : undefined;
 
   return {
     title,
@@ -34,13 +36,17 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
+      siteName: 'ASSERWA',
       type: 'article',
       url: `https://asserwa.com/news/${encodeURIComponent(id)}`,
-      ...(image
+      ...(ogImageUrl
         ? {
             images: [
               {
-                url: image,
+                url: ogImageUrl,
+                secureUrl: ogImageUrl,
+                width: 1200,
+                height: 630,
                 alt: article?.title || 'ASSERWA Advocacy & News',
               },
             ],
@@ -48,10 +54,10 @@ export async function generateMetadata({
         : {}),
     },
     twitter: {
-      card: image ? 'summary_large_image' : 'summary',
+      card: ogImageUrl ? 'summary_large_image' : 'summary',
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }
