@@ -1,4 +1,4 @@
-import type {Metadata} from 'next';
+import type { Metadata } from 'next';
 import './globals.css';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
@@ -6,19 +6,41 @@ import { Toaster } from '@/components/ui/toaster';
 import { ContentProvider } from '@/lib/content-store';
 import { AdminProvider } from '@/lib/admin-store';
 import { PlatformTracker } from '@/components/tracking/PlatformTracker';
+import { fetchServerCmsContent, getFirstContentImage } from '@/lib/server-cms';
 
-export const metadata: Metadata = {
-  title: 'ASSERWA | Forum of Sewage Emptiers in Rwanda',
-  description: 'Promoting hygiene, sanitation, and environmental protection in Rwanda.',
-  icons: {
-    icon: [
-      { url: '/favicon.ico', type: 'image/x-icon' },
-      { url: '/logo.png', type: 'image/png' }
-    ],
-    shortcut: '/favicon.ico',
-    apple: '/logo.png',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await fetchServerCmsContent();
+  const shareImage = getFirstContentImage(cms);
+  const title = 'ASSERWA | Forum of Sewage Emptiers in Rwanda';
+  const description = 'Promoting hygiene, sanitation, and environmental protection in Rwanda.';
+
+  return {
+    metadataBase: new URL('https://asserwa.com'),
+    title,
+    description,
+    icons: {
+      icon: [
+        { url: '/favicon.ico', type: 'image/x-icon' },
+        { url: '/logo.png', type: 'image/png' }
+      ],
+      shortcut: '/favicon.ico',
+      apple: '/logo.png',
+    },
+    openGraph: {
+      title,
+      description,
+      siteName: 'ASSERWA',
+      type: 'website',
+      ...(shareImage ? { images: [{ url: shareImage, alt: title }] } : {}),
+    },
+    twitter: {
+      card: shareImage ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      ...(shareImage ? { images: [shareImage] } : {}),
+    },
+  };
+}
 
 export default function RootLayout({
   children,
