@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Menu, X, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { useContentStore, defaultNavMenuItems } from '@/lib/content-store';
 import { useAdminStore } from '@/lib/admin-store';
@@ -20,6 +20,10 @@ export function Navbar() {
   const links = (navMenuItems && navMenuItems.length > 0) ? navMenuItems : defaultNavMenuItems;
   const visibleLinks = links.filter((link) => link.visible !== false);
   const hiddenCount = links.length - visibleLinks.length;
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
 
   return (
     <div className="w-full">
@@ -131,17 +135,28 @@ export function Navbar() {
 
             {/* Mobile / Tablet Nav Toggle Button */}
             <button
-              className="xl:hidden p-2 text-white hover:bg-white/10 rounded-lg focus:outline-none shrink-0"
-              onClick={() => setIsOpen(!isOpen)}
+              type="button"
+              className="xl:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/10 active:bg-white/20 rounded-lg focus:outline-none shrink-0 touch-manipulation"
+              onClick={() => setIsOpen((prev) => !prev)}
               aria-label="Toggle Navigation"
+              aria-expanded={isOpen}
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
 
+          {/* Mobile / Tablet Backdrop */}
+          {isOpen && (
+            <div
+              className="fixed inset-0 top-20 bg-black/40 z-40 xl:hidden"
+              onClick={() => setIsOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+
           {/* Mobile / Tablet Dropdown Menu */}
           {isOpen && (
-            <div className="xl:hidden border-t border-white/10 bg-[#6cb166] p-4 flex flex-col gap-1 animate-in slide-in-from-top-2 duration-300">
+            <div className="xl:hidden relative z-50 border-t border-white/15 bg-[#6cb166] p-4 pb-6 flex flex-col gap-1.5 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain shadow-xl">
               {visibleLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
@@ -150,13 +165,13 @@ export function Navbar() {
                     href={link.href}
                     onClick={() => setIsOpen(false)}
                     className={cn(
-                      "py-2.5 px-4 text-xs font-bold tracking-wider rounded-lg transition-colors flex items-center justify-between",
-                      isActive ? "bg-[#4d8748] text-white border border-white/20" : "text-white/85 hover:bg-white/10 hover:text-white"
+                      "min-h-[44px] py-3 px-4 text-sm font-bold tracking-wide rounded-xl transition-colors flex items-center justify-between touch-manipulation active:scale-[0.99]",
+                      isActive ? "bg-[#4d8748] text-white border border-white/25 shadow-sm" : "text-white/95 hover:bg-white/15 active:bg-white/20"
                     )}
                   >
                     <span>{link.name}</span>
                     {link.isBadge && (
-                      <span className="bg-amber-400 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      <span className="bg-amber-400 text-slate-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                         Event
                       </span>
                     )}
@@ -168,26 +183,26 @@ export function Navbar() {
                   <Link
                     href="/admin"
                     onClick={() => setIsOpen(false)}
-                    className="flex items-center justify-between py-2 px-4 rounded-lg bg-white/10 text-white text-xs font-bold font-headline"
+                    className="min-h-[44px] flex items-center justify-between py-2.5 px-4 rounded-xl bg-white/15 active:bg-white/25 text-white text-sm font-bold font-headline touch-manipulation"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <Settings className="w-3.5 h-3.5" /> Admin: Manage Menus
+                    <span className="flex items-center gap-2">
+                      <Settings className="w-4 h-4" /> Admin: Manage Menus
                     </span>
                     {hiddenCount > 0 && (
-                      <span className="text-[10px] bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded font-bold">
+                      <span className="text-[11px] bg-amber-400 text-slate-900 px-2 py-0.5 rounded font-bold">
                         {hiddenCount} hidden
                       </span>
                     )}
                   </Link>
                 </div>
               )}
-              <div className="pt-3 border-t border-white/10 mt-2 space-y-2">
-                <Button asChild className="w-full bg-white hover:bg-slate-50 text-[#3b66b0] font-headline text-xs font-bold shadow-sm">
+              <div className="pt-3 border-t border-white/15 mt-2 space-y-2.5">
+                <Button asChild className="w-full h-11 bg-white hover:bg-slate-50 text-[#3b66b0] font-headline text-sm font-bold shadow-sm touch-manipulation">
                   <Link href="/book" onClick={() => setIsOpen(false)}>
                     Book Service Online
                   </Link>
                 </Button>
-                <Button asChild className="w-full bg-[#3b66b0] hover:bg-[#2b4c85] text-white font-headline text-xs font-bold">
+                <Button asChild className="w-full h-11 bg-[#3b66b0] hover:bg-[#2b4c85] text-white font-headline text-sm font-bold touch-manipulation">
                   <Link href="/contact" onClick={() => setIsOpen(false)}>
                     Contact ASSERWA
                   </Link>
@@ -195,16 +210,16 @@ export function Navbar() {
               </div>
 
               {currentAdmin && (
-                <div className="pt-2 border-t border-white/10 mt-2 flex flex-col gap-1.5">
+                <div className="pt-2 border-t border-white/15 mt-2 flex flex-col gap-1.5">
                   <Link
                     href="/admin/bookings"
                     onClick={() => setIsOpen(false)}
-                    className="flex items-center justify-between py-2 px-3 rounded-lg bg-blue-900/60 text-white text-xs font-bold font-headline"
+                    className="min-h-[44px] flex items-center justify-between py-2.5 px-4 rounded-xl bg-blue-900/60 active:bg-blue-900/80 text-white text-sm font-bold font-headline touch-manipulation"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <Settings className="w-3.5 h-3.5 text-blue-300" /> Bookings & Dispatch Console
+                    <span className="flex items-center gap-2">
+                      <Settings className="w-4 h-4 text-blue-300" /> Bookings &amp; Dispatch Console
                     </span>
-                    <span className="text-[10px] bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded font-bold">
+                    <span className="text-[11px] bg-amber-400 text-slate-900 px-2 py-0.5 rounded font-bold">
                       Control
                     </span>
                   </Link>
