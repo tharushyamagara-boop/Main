@@ -1,17 +1,15 @@
 import type { Metadata } from 'next';
-import { fetchServerCmsContent, isRawPhotoUrl, getFirstContentImage } from '@/lib/server-cms';
+import { fetchServerCmsContent, isRawPhotoUrl, getFirstContentImage, resolveOgImageUrl } from '@/lib/server-cms';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchServerCmsContent();
-  const hasGalleryImage =
-    cms?.gallery.some((g) => isRawPhotoUrl(g.imageUrl, g.mediaType)) ||
-    Boolean(getFirstContentImage(cms));
+  const rawGalleryImage =
+    cms?.gallery.find((g) => isRawPhotoUrl(g.imageUrl, g.mediaType))?.imageUrl?.trim() ||
+    getFirstContentImage(cms);
 
-  const ogImageUrl = hasGalleryImage
-    ? 'https://asserwa.com/api/og-image/__site__'
-    : undefined;
+  const ogImageUrl = resolveOgImageUrl(rawGalleryImage, '__site__');
 
   const title = 'Sanitation Impact Gallery | ASSERWA';
   const description =

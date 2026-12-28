@@ -6,17 +6,16 @@ import { Toaster } from '@/components/ui/toaster';
 import { ContentProvider } from '@/lib/content-store';
 import { AdminProvider } from '@/lib/admin-store';
 import { PlatformTracker } from '@/components/tracking/PlatformTracker';
-import { fetchServerCmsContent, getFirstContentImage, getRawArticleImage, isRawPhotoUrl } from '@/lib/server-cms';
+import { fetchServerCmsContent, getFirstContentImage, getRawArticleImage, isRawPhotoUrl, resolveOgImageUrl } from '@/lib/server-cms';
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchServerCmsContent();
-  const hasImage = Boolean(
+  const rawSiteImage =
     getFirstContentImage(cms) ||
-      cms?.slideshows.some((s) => isRawPhotoUrl(s.imageUrl, s.mediaType)) ||
-      cms?.news.some((n) => getRawArticleImage(n)) ||
-      cms?.gallery.some((g) => isRawPhotoUrl(g.imageUrl, g.mediaType))
-  );
-  const shareImage = hasImage ? 'https://asserwa.com/api/og-image/__site__' : undefined;
+    cms?.slideshows.map((s) => (isRawPhotoUrl(s.imageUrl, s.mediaType) ? s.imageUrl.trim() : undefined)).find(Boolean) ||
+    cms?.news.map((n) => getRawArticleImage(n)).find(Boolean) ||
+    cms?.gallery.map((g) => (isRawPhotoUrl(g.imageUrl, g.mediaType) ? g.imageUrl.trim() : undefined)).find(Boolean);
+  const shareImage = resolveOgImageUrl(rawSiteImage, '__site__');
   const title = 'ASSERWA | Forum of Sewage Emptiers in Rwanda';
   const description = 'Promoting hygiene, sanitation, and environmental protection in Rwanda.';
 

@@ -1,16 +1,13 @@
 import type { Metadata } from 'next';
-import { fetchServerCmsContent, getRawArticleImage, getFirstContentImage } from '@/lib/server-cms';
+import { fetchServerCmsContent, getRawArticleImage, getFirstContentImage, resolveOgImageUrl } from '@/lib/server-cms';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchServerCmsContent();
   const firstNews = cms?.news.find((item) => Boolean(getRawArticleImage(item)));
-  const ogImageUrl = firstNews
-    ? `https://asserwa.com/api/og-image/${encodeURIComponent(firstNews.id)}`
-    : getFirstContentImage(cms)
-      ? 'https://asserwa.com/api/og-image/__site__'
-      : undefined;
+  const rawImage = firstNews ? getRawArticleImage(firstNews) : getFirstContentImage(cms);
+  const ogImageUrl = resolveOgImageUrl(rawImage, firstNews?.id || '__site__');
 
   const title = 'Advocacy & News | ASSERWA';
   const description =

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { NewsItem, SlideshowItem, GalleryItem } from './content-store';
 
 const FIRESTORE_PROJECT_ID =
@@ -41,10 +42,10 @@ export type ServerCmsData = {
   gallery: GalleryItem[];
 };
 
-export async function fetchServerCmsContent(): Promise<ServerCmsData | null> {
+export const fetchServerCmsContent = cache(async (): Promise<ServerCmsData | null> => {
   try {
     const res = await fetch(CMS_REST_URL, {
-      cache: 'no-store',
+      next: { revalidate: 30 },
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { fields?: Record<string, FirestoreValue> };
@@ -59,6 +60,28 @@ export async function fetchServerCmsContent(): Promise<ServerCmsData | null> {
   } catch {
     return null;
   }
+});
+
+/**
+ * Resolves a photo URL for og:image / twitter:image:
+ * - Direct https:// CDN URLs (e.g., Firebase Storage) are returned directly for instant crawler fetching.
+ * - Relative /... paths are prefixed with https://asserwa.com.
+ * - Inline data:image/... URIs are routed through /api/og-image/[id].
+ */
+export function resolveOgImageUrl(rawUrl: string | undefined, fallbackId: string): string | undefined {
+  if (!rawUrl) return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('data:image/')) {
+    return `https://asserwa.com/api/og-image/${encodeURIComponent(fallbackId)}`;
+  }
+  if (trimmed.startsWith('/')) {
+    return `https://asserwa.com${trimmed}`;
+  }
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  return undefined;
 }
 
 export function isRawPhotoUrl(url?: string, mediaType?: string): boolean {

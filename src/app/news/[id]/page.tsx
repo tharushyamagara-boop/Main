@@ -4,6 +4,7 @@ import {
   fetchServerCmsContent,
   getRawArticleImage,
   getFirstContentImage,
+  resolveOgImageUrl,
 } from '@/lib/server-cms';
 
 export const dynamic = 'force-dynamic';
@@ -28,10 +29,8 @@ export async function generateMetadata({
     article?.excerpt ||
     'Official advocacy update and news from ASSERWA — Forum of Sewage Emptiers in Rwanda.';
 
-  const hasImage = Boolean(getRawArticleImage(article) || getFirstContentImage(cms));
-  const ogImageUrl = hasImage
-    ? `https://asserwa.com/api/og-image/${encodeURIComponent(id)}`
-    : undefined;
+  const rawImage = getRawArticleImage(article) || getFirstContentImage(cms);
+  const ogImageUrl = resolveOgImageUrl(rawImage, id);
 
   return {
     title,
